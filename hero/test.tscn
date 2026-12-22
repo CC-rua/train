@@ -1,0 +1,44 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://hero/hero.tscn" id="player"]
+[ext_resource type="Texture2D" path="res://hongsui/art/raymond_navy.png" id="ray"]
+[ext_resource type="Texture2D" path="res://hongsui/sprites/office_wall.png" id="wall"]
+[ext_resource type="Texture2D" path="res://hongsui/sprites/winter_sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://hongsui/sprites/basin_ridge.png" id="ridge"]
+[ext_resource type="Texture2D" path="res://hongsui/sprites/street_snow.png" id="snow"]
+[ext_resource type="Texture2D" path="res://hongsui/sprites/office_floor.png" id="floor"]
+[node name="MovementTest" type="Node2D"]
+texture_filter = 1
+[node name="Sky" type="Sprite2D" parent="."]
+texture = ExtResource("sky")
+centered = false
+[node name="Ridge" type="Sprite2D" parent="."]
+position = Vector2(-230, 45)
+texture = ExtResource("ridge")
+centered = false
+[node name="Wall" type="Sprite2D" parent="."]
+texture = ExtResource("wall")
+position = Vector2(-430,0)
+centered = false
+[node name="Floor" type="Sprite2D" parent="."]
+texture = ExtResource("floor")
+position = Vector2(-430,256)
+centered = false
+[node name="Bank" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(210,288,240,288,360,244,418,244,538,288,640,288,640,360,210,360)
+color = Color(0.37,0.46,0.56,1)
+[node name="Snow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(210,288,240,288,360,244,418,244,538,288,640,288,640,301,538,301,418,257,360,257,240,301,210,301)
+texture = ExtResource("snow")
+uv = PackedVector2Array(0,0,20,0,110,0,160,0,250,0,320,0,320,38,250,38,160,38,110,38,20,38,0,38)
+[node name="Raymond" type="Sprite2D" parent="."]
+position = Vector2(66,228)
+scale = Vector2(0.5,0.5)
+texture = ExtResource("ray")
+[node name="PlayerBody" parent="." instance=ExtResource("player")]
+position = Vector2(132,288)
+
+[node name="Terrain" type="StaticBody2D" parent="."]
+[node name="Surface" type="CollisionPolygon2D" parent="Terrain"]
+polygon = PackedVector2Array(12, 130, 12, 288, 240, 288, 360, 244, 418, 244, 538, 288, 628, 288, 628, 130, 650, 130, 650, 330, 0, 330, 0, 130)
+build_mode = 1
+

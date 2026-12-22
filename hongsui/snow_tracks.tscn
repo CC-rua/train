@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[node name="SnowTracks" type="Node2D"]
+
+[node name="Print0" type="Polygon2D" parent="."]
+position = Vector2(0, 0)
+rotation = -0.12
+color = Color(0.26,0.32,0.45,0.24)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print1" type="Polygon2D" parent="."]
+position = Vector2(20, 6)
+rotation = 0.11
+color = Color(0.26,0.32,0.45,0.27999999999999997)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print2" type="Polygon2D" parent="."]
+position = Vector2(40, 0)
+rotation = -0.12
+color = Color(0.26,0.32,0.45,0.32)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print3" type="Polygon2D" parent="."]
+position = Vector2(60, 6)
+rotation = 0.11
+color = Color(0.26,0.32,0.45,0.24)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print4" type="Polygon2D" parent="."]
+position = Vector2(80, 0)
+rotation = -0.12
+color = Color(0.26,0.32,0.45,0.27999999999999997)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print5" type="Polygon2D" parent="."]
+position = Vector2(100, 6)
+rotation = 0.11
+color = Color(0.26,0.32,0.45,0.32)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print6" type="Polygon2D" parent="."]
+position = Vector2(120, 0)
+rotation = -0.12
+color = Color(0.26,0.32,0.45,0.24)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print7" type="Polygon2D" parent="."]
+position = Vector2(140, 6)
+rotation = 0.11
+color = Color(0.26,0.32,0.45,0.27999999999999997)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+
+[node name="Print8" type="Polygon2D" parent="."]
+position = Vector2(160, 0)
+rotation = -0.12
+color = Color(0.26,0.32,0.45,0.32)
+polygon = PackedVector2Array(0,0,4,0,4,1,6,1,6,0,13,0,15,2,13,4,6,4,6,3,4,3,4,4,0,4)
+

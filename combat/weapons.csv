@@ -1,0 +1,9 @@
+id,class_id,texture,p_x,p_y,q_x,q_y,m_x,m_y,l_x,l_y,hit_x1,hit_y1,hit_x2,hit_y2,radius,capacity,reserve,reload_fps,accessory
+dagger,short_melee,res://combat/weapons/dagger.png,7,6,,,,,,,13,6,30,6,3,0,0,10,
+short_sword,short_melee,res://combat/weapons/short_sword.png,7,8,,,,,,,15,8,58,8,3,0,0,10,
+saber,long_melee,res://combat/weapons/saber.png,8,12,22,12,,,,,32,12,102,3,4,0,0,10,
+pole_hammer,long_melee,res://combat/weapons/pole_hammer.png,8,18,22,18,,,,,100,7,100,28,8,0,0,10,
+flintlock,sidearm,res://combat/weapons/flintlock.png,9,16,,,43,9,9,20,,,,,,1,18,10,b89660
+pistol,sidearm,res://combat/weapons/pistol.png,9,16,,,31,9,9,20,,,,,,8,18,10,495161
+carbine,long_gun,res://combat/weapons/carbine.png,25,18,49,14,87,9,31,20,,,,,,5,18,10,996845
+rifle,long_gun,res://combat/weapons/rifle.png,25,18,49,14,111,9,31,20,,,,,,6,18,10,bd9452
