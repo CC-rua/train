@@ -459,6 +459,5 @@ material = SubResource("add")
 
 [node name="Terrain" type="StaticBody2D" parent="."]
 [node name="Surface" type="CollisionPolygon2D" parent="Terrain"]
-polygon = PackedVector2Array(12, 140, 12, 288, 1908, 288, 1908, 140, 1925, 140, 1925, 320, -5, 320, -5, 140)
+polygon = PackedVector2Array(12, 140, 12, 315, 1908, 315, 1908, 140, 1925, 140, 1925, 320, -5, 320, -5, 140)
 build_mode = 1
-

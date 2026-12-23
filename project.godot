@@ -127,6 +127,48 @@ sprint={
 )]
 }
 
+move_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":87)]
+}
+move_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":83)]
+}
+interact={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":69)]
+}
+weapon_1={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":49)]
+}
+weapon_2={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":50)]
+}
+weapon_3={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":51)]
+}
+holster={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":48)]
+}
+
+aim={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
+attack={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+reload={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":82)]
+}
+
 [input_devices]
 
 joypads/ignore_joypad_on_unfocused_application=true

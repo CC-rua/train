@@ -1,0 +1,16 @@
+clip,frame,event,x,y,width,height
+shuffle,0,step,105,132,0,0
+shuffle,2,drag,89,132,0,0
+shuffle,3,drag,94,132,0,0
+shuffle,4,step,101,132,0,0
+notice,3,notice_voice,121,43,0,0
+scratch,4,scratch_hit,151,69,12,10
+scratch,5,scratch_hit,150,77,12,10
+scratch,6,close,138,86,0,0
+bite,5,bite_hit,136,65,12,10
+bite,6,bite_hit,136,67,12,10
+bite,7,close,135,73,0,0
+stagger,0,interrupt,103,132,0,0
+death,0,interrupt,103,132,0,0
+death,3,knee,111,132,0,0
+death,9,settle,96,132,0,0

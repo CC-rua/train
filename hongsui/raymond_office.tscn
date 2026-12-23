@@ -282,6 +282,5 @@ mouse_filter = 2
 
 [node name="Terrain" type="StaticBody2D" parent="."]
 [node name="Surface" type="CollisionPolygon2D" parent="Terrain"]
-polygon = PackedVector2Array(12, 140, 12, 288, 628, 288, 628, 140, 645, 140, 645, 320, -5, 320, -5, 140)
+polygon = PackedVector2Array(12, 140, 12, 315, 628, 315, 628, 140, 645, 140, 645, 320, -5, 320, -5, 140)
 build_mode = 1
-

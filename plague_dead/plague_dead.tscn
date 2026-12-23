@@ -1,0 +1,17 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://plague_dead/plague_dead.gd" id="code"]
+[ext_resource type="SpriteFrames" path="res://plague_dead/motion.tres" id="frames"]
+[sub_resource type="RectangleShape2D" id="base"]
+size = Vector2(15,66)
+[node name="PlagueDead" type="CharacterBody2D"]
+script = ExtResource("code")
+collision_layer = 0
+collision_mask = 1
+[node name="Terrain" type="CollisionShape2D" parent="."]
+position = Vector2(0,-33)
+shape = SubResource("base")
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0,-60)
+texture_filter = 1
+sprite_frames = ExtResource("frames")
+animation = &"idle"
