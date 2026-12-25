@@ -56,7 +56,21 @@ func run():
 	key(KEY_D,false)
 	key(KEY_A)
 	await ticks(28)
-	assert(h.equipment.scale.x<0)
+	var weapon = h.equipment
+	for id in [0,2,4,6]:
+		h.equip(id)
+		for side in [-1,1]:
+			for height in [-220,-40]:
+				weapon.reticle.position = weapon.get_canvas_transform()*(h.global_position+Vector2(150*side,height))
+				weapon.sync(h.sprite,0.25)
+				assert(weapon.scale.x==side)
+				assert(signf(weapon.sight)==signf(height+101))
+				assert(weapon.stride_frame==(10 if side<0 else 30))
+				if id>=4:
+					weapon.set_aim(true)
+					weapon.sync(h.sprite,0.25)
+					assert(weapon.stride_frame==(10 if side<0 else 30))
+					weapon.set_aim(false)
 	print("PASS controls")
 	quit()
 

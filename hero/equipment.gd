@@ -28,18 +28,56 @@ func _ready():
 	add_child(layer)
 	layer.add_child(reticle)
 
+const WALK := preload("res://hero/walk_smooth.png")
+const PARTS := preload("res://hero/armed_sleeves.png")
+const PORTRAIT := preload("res://hero/source/idle/idle_00.png")
+var stride_frame := -1
+var sight := 0.0
+var shoulder := Vector2(6,-87)
+
 func sync(actor: AnimatedSprite2D, phase: float) -> void:
 	visible = item >= 0
 	actor.visible = not visible
-	if not busy():
-		scale.x = -1 if actor.flip_h else 1
-	var next := floori(phase * 8) if actor.animation == &"walk" else -1
-	if item >= 4 and not busy():
-		if aiming: track(aim_point())
-		queue_redraw()
-	if next != gait:
-		gait = next
-		queue_redraw()
+	if not visible: return
+	if not busy() or (action == "fire" and mobile_shot):
+		track(aim_point())
+	var walking := actor.animation == &"walk"
+	var sample := floori(phase * 40.0)
+	if actor.flip_h != (scale.x < 0): sample = posmod(-sample,40)
+	stride_frame = sample if walking else -1
+	gait = floori(phase*8) if walking else -1
+	queue_redraw()
+
+func part(tile: int, at: Vector2, tint := Color.WHITE):
+	draw_texture_rect_region(PARTS,Rect2(at,Vector2(48,20)),Rect2(0,tile*20,48,20),tint)
+
+func region(page: Texture2D, y: int, end: int):
+	var size := Vector2(128,end-y)
+	draw_texture_rect_region(page,Rect2(Vector2(0,y)-ROOT,size),Rect2(Vector2(0,y),size))
+
+func costume(page: Texture2D, high: bool):
+	var neck_y := 40 if high else 38
+	if stride_frame < 0:
+		region(page,neck_y,144)
+	else:
+		# One intact coat hem, trouser and boot exposure per distance sample.
+		var uv := Vector2((stride_frame%8)*128,floori(stride_frame/8.0)*144+90)
+		draw_texture_rect_region(WALK,Rect2(-64,-42,128,54),Rect2(uv,Vector2(128,54)))
+		region(page,neck_y,80)
+		var seam := 69 if high else 76
+		draw_texture_rect_region(page,Rect2(-64,-52,seam,6),Rect2(0,80,seam,6))
+		part(8,Vector2(47,80)-ROOT)
+		draw_texture_rect_region(page,Rect2(-19,-52,16,7),Rect2(45,80,16,7))
+	var neck := Vector2(71,40) if high else Vector2(65,38)
+	if high:
+		neck.x -= roundf(clampf(-sight*7,0,5))
+	var tilt := clampf(sight*0.54,-0.57,0.55)
+	var pivot := neck-ROOT
+	# Neck tucked behind scarf. Rotate only the original head around the jaw.
+	part(6,pivot-Vector2(9,2))
+	draw_set_transform(pivot,tilt)
+	draw_texture_rect_region(PORTRAIT,Rect2(-17,-20,32,21),Rect2(48,18,32,21))
+	draw_set_transform(Vector2.ZERO)
 
 func _draw():
 	if item < 0: return
@@ -48,13 +86,11 @@ func _draw():
 		return
 	var group: int = GROUP[item]
 	var prefix = ART+POSE[group]+"_idle_00"
-	var body = prefix+"_body" if gait < 0 else "res://combat/v2/gait/art/%d_%d_body"%[group,gait]
-	var origin = Vector2(-64,-132)
-	draw_texture(tex(body),origin)
-	draw_set_transform(origin+HAND[group],deg_to_rad(ANGLE[group]))
+	costume(tex(prefix+"_body"),false)
+	draw_set_transform(HAND[group]-ROOT,deg_to_rad(ANGLE[group]))
 	draw_texture(tex(ART+ITEMS[item]),-PIVOT[group])
 	draw_set_transform(Vector2.ZERO)
-	draw_texture(tex(prefix+"_grip"),origin)
+	draw_texture(tex(prefix+"_grip"),-ROOT)
 	draw_fx()
 
 const ACTION = "res://combat/v2/action/"
@@ -107,8 +143,13 @@ func reset_pose():
 func track(mouse: Vector2):
 	var diff := mouse-global_position
 	scale.x = -1 if diff.x < 0 else 1
-	var shoulder := Vector2(6,-87)
-	var aim := Vector2(absf(diff.x),diff.y)-shoulder
+	var local := Vector2(absf(diff.x),diff.y)
+	var eye := local-Vector2(10,-101)
+	sight = atan2(eye.y,maxf(0.1,eye.x))
+	# Move the stock clear of the cheek for steep elevations.
+	var delta := local-Vector2(6,-87)
+	shoulder = Vector2(6+roundf((4 if delta.y < 0 else 7)*absf(delta.normalized().y)), -87)
+	var aim := local-shoulder
 	angle = atan2(aim.y,maxf(0.1,aim.x))
 
 func start(name_: String):
@@ -203,7 +244,7 @@ func shoot():
 	rounds[item] -= 1
 	hit.clear()
 	var barrel: Vector2 = BARREL[item-4]
-	var muzzle := to_global(Vector2(6,-87)+Vector2(barrel.x+(18 if item>=6 else 0),0).rotated(angle))
+	var muzzle := to_global(shoulder+Vector2(barrel.x+(30 if item>=6 else 0),0).rotated(angle))
 	var dir := Vector2(cos(angle)*scale.x,sin(angle)).rotated(rng.randf_range(-shot_spread,shot_spread))
 	var reach := 1100.0
 	var closest: Node2D
@@ -254,67 +295,83 @@ func draw_action():
 	draw_fx()
 
 
-func sleeve(shoulder: Vector2, hand: Vector2, far: bool):
-	var axis := hand-shoulder
-	var bend := Vector2(-axis.y,axis.x).normalized()
-	if bend.y < 0: bend = -bend
-	var elbow := (shoulder+hand)*0.5+bend*sqrt(maxf(4,19*19-axis.length_squared()/4))
-	var wrist := hand.move_toward(elbow,4)
-	var path := PackedVector2Array([shoulder,elbow,wrist])
-	draw_polyline(path,Color("101522"),10)
-	draw_polyline(path,Color("232939" if far else "364154"),7)
-	draw_polyline(PackedVector2Array([shoulder-Vector2.UP,elbow,wrist]),Color("465168"),2)
-	draw_circle(wrist,3,Color("596071"))
+func cuff(start_pos: Vector2, end_pos: Vector2, far := false):
+	# The reload sleeve pieces nest at the elbow, with the cuff at the wrist.
+	var delta := end_pos-start_pos
+	draw_set_transform(end_pos-ROOT,delta.angle())
+	part(5,Vector2(-22,-5),Color("b6bdca") if far else Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
 
-func glove(pos: Vector2):
-	draw_circle(pos,4,Color("171623"))
-	draw_circle(pos,3,Color("604744"))
-	for n in [-2,0,2]:
-		draw_line(pos+Vector2(0,n),pos+Vector2(2,n),Color("ae8066"))
+func handling_pose():
+	var long_gun: bool = GROUP[item] == 3
+	var group: int = GROUP[item]
+	var main: Vector2 = HAND[group]
+	var rotation_deg: float = ANGLE[group]
+	var elbow := Vector2(61,69)
+	var loading := action=="reload"
+	if loading:
+		var tuck := clampf(minf(frame,11-frame)/2.0,0,1)
+		main = main.lerp(Vector2(81,65) if long_gun else Vector2(83,64),tuck)
+		rotation_deg = lerpf(rotation_deg,-12,tuck)
+		elbow += Vector2(1,-1)*tuck
+	else:
+		main = [main,Vector2(82,62),Vector2(85,56),Vector2(87,51)][frame]
+		if not long_gun:
+			main = [main,Vector2(91,63),Vector2(96,56),Vector2(102,50)][frame]
+		rotation_deg *= 1.0-frame/3.0
+		elbow = [elbow,Vector2(64,67),Vector2(66,64),Vector2(69,61)][frame]
+	var rot := deg_to_rad(rotation_deg)
+	var other := main+Vector2(18,-1).rotated(rot) if long_gun else Vector2(76,61)
+	if not loading and not long_gun:
+		elbow = [elbow,Vector2(74,66),Vector2(79,62),Vector2(84,56)][frame]
+	var rear := Vector2(84,72)
+	if loading:
+		var port := main+Vector2(6 if long_gun else 0,5).rotated(rot)
+		other = [other,Vector2(90,73),Vector2(83,78),Vector2(69,79),Vector2(57,74),Vector2(71,79),port+Vector2(0,6),port,port-Vector2(0,1),port+Vector2(7,6),other,other][frame]
+		rear = [rear,Vector2(77,69),Vector2(70,68),Vector2(78,64),Vector2(73,65),Vector2(81,66),Vector2(78,62),Vector2(77,60),Vector2(77,60),Vector2(79,63),rear,rear][frame]
+	cuff(Vector2(71,53),rear,true)
+	cuff(rear,other,true)
+	if loading and frame in range(2,9):
+		draw_texture(tex(ACTION+"8"),-ROOT)
+	else:
+		costume(tex(ACTION+"6"),false)
+	cuff(Vector2(62,51),elbow)
+	cuff(elbow,main)
+	draw_set_transform(main-ROOT,rot)
+	draw_texture(tex(ART+ITEMS[item]),-PIVOT[group])
+	draw_set_transform(Vector2.ZERO)
+	if loading and frame in range(4,8):
+		draw_rect(Rect2(other-ROOT-Vector2(2,6),Vector2(4,8)),Color("c39a66" if item==7 else "8895a6"))
+	part(4,other-ROOT-Vector2(4,3))
+	part(3,main-ROOT-Vector2(4,4))
 
 func draw_gun():
-	var group: int = GROUP[item]
-	var long_weapon := group == 3
-	var aim_angle := angle
+	if action=="raise" or action=="reload":
+		handling_pose()
+		return
+	var rifle: bool = GROUP[item]==3
 	var push := 0.0
-	if action == "fire":
-		push = [0,3,1,0][frame]
-		aim_angle -= deg_to_rad(push*(1 if long_weapon else 2.7))
+	if action=="fire": push = [0,3,1,0][frame]
+	var rot := angle-deg_to_rad(push*(1 if rifle else 2.7))
+	var origin := shoulder-Vector2(push,0)
 	var barrel: Vector2 = BARREL[item-4]
-	var pivot: Vector2 = PIVOT[group]
-	var offset := Vector2(0 if long_weapon else 18,-barrel.y)+pivot
-	var main := Vector2(70-push,45)+offset.rotated(aim_angle)
-	var torso := 7
-	if action == "raise" or action == "reload":
-		var weight: float = frame/4.0 if action=="raise" else 1.0-clampf(frame/2.0,0,1)
-		if action=="reload" and not aiming: weight=0
-		main = HAND[group].lerp(main,weight)
-		aim_angle = lerpf(deg_to_rad(ANGLE[group]),aim_angle,weight)
-		if weight<0.5: torso=6
-		if action=="reload":
-			var tuck := clampf(minf(frame,11-frame)/2.0,0,1)
-			main = main.lerp(Vector2(81,65) if long_weapon else Vector2(83,64),tuck)
-			aim_angle = lerpf(aim_angle,deg_to_rad(-12),tuck)
-			if frame>=2 and frame<=8: torso=8
-	var other := main+Vector2(18,-1).rotated(aim_angle) if long_weapon else Vector2(75,62)
-	if action=="reload":
-		var port := main+Vector2(6 if long_weapon else 0,5).rotated(aim_angle)
-		var path := [other,Vector2(85,72),Vector2(75,77),Vector2(62,75),Vector2(57,74),Vector2(71,79),port+Vector2(0,6),port,port-Vector2(0,1),port+Vector2(7,6),other,other]
-		other = path[frame]
-	var shoulder := Vector2(67-push,54)
-	sleeve(shoulder+Vector2(7,0)-ROOT,other-ROOT,true)
-	if gait >= 0 and (aiming or (action == "fire" and mobile_shot)):
-		var step := gait if get_parent().sprite.flip_h == (scale.x < 0) else posmod(-gait,8)
-		var legs := tex("res://combat/v2/gait/art/%d_%d_body"%[group,step])
-		draw_texture_rect_region(tex(ACTION+"7"),Rect2(-ROOT,Vector2(128,86)),Rect2(0,0,128,86))
-		draw_texture_rect_region(legs,Rect2(-64,-46,128,58),Rect2(0,86,128,58))
+	var weapon := Vector2(0 if rifle else 30,-barrel.y)
+	var grip: Vector2 = weapon+PIVOT[GROUP[item]]
+	# Whole, painted silhouettes. The firing grip never changes its elbow bend.
+	if rifle:
+		draw_set_transform(origin,rot)
+		part(1,Vector2(-2,2))
+		draw_set_transform(Vector2.ZERO)
 	else:
-		draw_texture(tex(ACTION+str(torso)),-ROOT)
-	sleeve(shoulder-ROOT,main-ROOT,false)
-	draw_set_transform(main-ROOT,aim_angle)
-	draw_texture(tex(ART+ITEMS[item]),-pivot)
+		cuff(Vector2(73,52),Vector2(78,71),true)
+	costume(tex(ACTION+"7"),true)
+	part(7,Vector2(-3+roundf(5*maxf(0,-sin(rot))),-86))
+	draw_set_transform(origin,rot)
+	draw_texture(tex(ART+ITEMS[item]),weapon)
+	if rifle:
+		part(4,grip+Vector2(14,-4))
+		part(0,grip-Vector2(26,2))
+	else:
+		part(2,grip-Vector2(40,5))
+	part(3,grip-Vector2(4,4))
 	draw_set_transform(Vector2.ZERO)
-	if action=="reload" and frame>=4 and frame<8:
-		draw_rect(Rect2(other-ROOT-Vector2(2,6),Vector2(4,8)),Color("c39a66" if item==7 else "8895a6"))
-	glove(other-ROOT)
-	glove(main-ROOT)

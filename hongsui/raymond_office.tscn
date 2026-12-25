@@ -1,6 +1,7 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://hongsui/preview.gd" id="script"]
 [ext_resource type="PackedScene" path="res://hero/hero.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://raymond/raymond.tscn" id="raymond_npc"]
 
 [ext_resource type="Texture2D" path="res://hongsui/sprites/guard_door.png" id="guard_door"]
 [ext_resource type="Texture2D" path="res://hongsui/sprites/wheat_badge.png" id="wheat_badge"]
@@ -241,6 +242,9 @@ scale = Vector2(0.734375, 0.734375)
 
 [node name="PlayerBody" parent="." instance=ExtResource("player")]
 position = Vector2(104,288)
+
+[node name="Raymond" parent="." instance=ExtResource("raymond_npc")]
+position = Vector2(370, 288)
 
 [node name="Exit" type="Area2D" parent="."]
 z_index = 0
