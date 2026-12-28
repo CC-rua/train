@@ -73,6 +73,13 @@ func run():
 		assert(e.rounds[id]==1 and e.reserve[id]==0)
 	for id in 4:
 		h.equip(id)
+		var group: int = e.GROUP[id]
+		var poses: Array = e.STRIKES[group]
+		assert(poses.size() == e.STRIKE_TICKS[id].size())
+		assert(e.STRIKE_TICKS[id].reduce(func(a,b): return a+b) == (30 if id<2 else 48))
+		for layer in ["body","grip"]:
+			var atlas = e.tex(e.ACTION+"strike%d_%s" % [group,layer])
+			assert(atlas.get_size() == Vector2(128*poses.size(),144))
 		target.global_position=h.global_position+([Vector2(51,-66),Vector2(55,-66),Vector2(64,-67),Vector2(96,-65)][id])
 		var old=target.hits
 		e.attack(target.global_position)

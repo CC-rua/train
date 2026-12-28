@@ -28,7 +28,7 @@ func _ready():
 	add_child(layer)
 	layer.add_child(reticle)
 
-const WALK := preload("res://hero/walk_smooth.png")
+const WALK := preload("res://hero/armed_walk.png")
 const PARTS := preload("res://hero/armed_sleeves.png")
 const PORTRAIT := preload("res://hero/source/idle/idle_00.png")
 var stride_frame := -1
@@ -60,14 +60,12 @@ func costume(page: Texture2D, high: bool):
 	if stride_frame < 0:
 		region(page,neck_y,144)
 	else:
-		# One intact coat hem, trouser and boot exposure per distance sample.
-		var uv := Vector2((stride_frame%8)*128,floori(stride_frame/8.0)*144+90)
-		draw_texture_rect_region(WALK,Rect2(-64,-42,128,54),Rect2(uv,Vector2(128,54)))
+		# Use the matching coat and both legs as one exposure, including on backsteps.
+		var uv := Vector2((stride_frame%8)*128,floori(stride_frame/8.0)*144)
+		draw_texture_rect_region(WALK,Rect2(-ROOT,Vector2(128,144)),Rect2(uv,Vector2(128,144)))
 		region(page,neck_y,80)
 		var seam := 69 if high else 76
 		draw_texture_rect_region(page,Rect2(-64,-52,seam,6),Rect2(0,80,seam,6))
-		part(8,Vector2(47,80)-ROOT)
-		draw_texture_rect_region(page,Rect2(-19,-52,16,7),Rect2(45,80,16,7))
 	var neck := Vector2(71,40) if high else Vector2(65,38)
 	if high:
 		neck.x -= roundf(clampf(-sight*7,0,5))
@@ -95,10 +93,24 @@ func _draw():
 
 const ACTION = "res://combat/v2/action/"
 const ROOT = Vector2(64,132)
-const STRIKES = [
-	[Vector3(80,77,-26),Vector3(71,74,-13),Vector3(72,72,-9),Vector3(99,67,0),Vector3(111,66,0),Vector3(98,69,-7),Vector3(86,75,-18),Vector3(80,77,-26)],
-	[Vector3(76,75,-42),Vector3(75,62,-65),Vector3(81,39,-109),Vector3(90,49,-63),Vector3(97,70,-12),Vector3(91,85,19),Vector3(84,79,-13),Vector3(76,75,-42)]
+# Exposure lengths at 60 Hz. Keep the 30/48 tick attack budgets.
+const STRIKE_TICKS = [
+	[2,4,5,2,2,3,2,3,4,3],
+	[1,3,4,2,2,2,2,4,6,4],
+	[3,3,4,8,3,3,6,5,7,6],
+	[3,4,5,10,3,2,8,5,4,4],
 ]
+# Hand positions on the new 128 x 144 drawings. Keep sweep and render in sync.
+const STRIKES = [
+	[Vector3(86,72,-26),Vector3(67,71,-14),Vector3(74,72,-6),Vector3(95,64,3),Vector3(105,58,5),Vector3(111,59,5),Vector3(105,58,4),Vector3(95,64,-3),Vector3(79,68,-16),Vector3(86,72,-26)],
+	[Vector3(75,77,-42),Vector3(78,69,-54),Vector3(83,50,-70),Vector3(70,24,-109),Vector3(103,44,-61),Vector3(98,66,-10),Vector3(92,86,19),Vector3(89,87,7),Vector3(78,69,-23),Vector3(75,77,-42)],
+]
+const CONTACT = [Vector2i(3,5),Vector2i(5,6)]
+
+func in_contact() -> bool:
+	var window: Vector2i = CONTACT[GROUP[item]]
+	return frame >= window.x and frame <= window.y
+
 const CAP = [0,0,0,0,6,5,8,1]
 const RANGE_X = [Vector2(9,35),Vector2(7,18),Vector2(19,66),Vector2(75,85)]
 const BARREL = [Vector2(73,6),Vector2(55,6),Vector2(14,6),Vector2(22,7)]
@@ -181,12 +193,12 @@ func advance(delta: float):
 	if not busy(): return
 	clock += delta
 	while busy():
-		var fps := 16.0
-		if action == "reload" or (action == "attack" and item >= 2): fps = 10
-		if clock < 1.0/fps: break
-		clock -= 1.0/fps
+		var exposure := 0.1 if action == "reload" else 0.0625
+		if action == "attack": exposure = STRIKE_TICKS[item][frame] / 60.0
+		if clock + 0.0000001 < exposure: break
+		clock = maxf(0.0,clock-exposure)
 		frame += 1
-		var duration: int = {"raise":4,"fire":4,"attack":8,"reload":12}[action]
+		var duration: int = {"raise":4,"fire":4,"attack":10,"reload":12}[action]
 		if frame == duration:
 			if action == "raise":
 				var carry := clock
@@ -204,8 +216,7 @@ func advance(delta: float):
 			rounds[item] += amount
 			reserve[item] -= amount
 		if action == "attack":
-			var first := 3 if item < 2 else 4
-			if frame == first or frame == first+1: sweep()
+			if in_contact(): sweep()
 		queue_redraw()
 
 func register(target: Node2D):
@@ -278,15 +289,39 @@ func draw_fx():
 			for j in 3:
 				draw_circle(start_pos+Vector2(3+j*2,-t*(22+j*12)),(4 if fx[3] else 2)+t*6,Color(0.85,0.87,0.89,(0.35-t)*1.3))
 
+# Keep both fists on the haft. A small rotation about their midpoint
+# lets the tip lead or trail without pulling either hand off the sprite.
+func strike_transform(group: int) -> Transform2D:
+	var poses: Array = STRIKES[group]
+	var pose: Vector3 = poses[frame]
+	var t := clampf(clock*60.0/STRIKE_TICKS[item][frame],0,1)
+	var previous: Vector3 = poses[maxi(frame-1,0)]
+	var next: Vector3 = poses[mini(frame+1,poses.size()-1)]
+	var limit := 10.0 if group == 1 else 6.0
+	var lead := clampf((previous.z-pose.z)*0.5,-limit,limit)
+	var trail := clampf((next.z-pose.z)*0.5,-limit,limit)
+	var offset: float
+	if in_contact():
+		# Contact starts on the exact pose used by sweep().
+		offset = trail * t * t
+	elif frame == (2 if group == 0 else 3):
+		# Reach the top of the windup before reversing direction.
+		offset = lerpf(lead,0.0,ease(t*2,0.5)) if t<0.5 else trail*pow(t*2-1,2)
+	else:
+		offset = lerpf(lead,trail,smoothstep(0,1,t))
+	var angle_rad := deg_to_rad(pose.z)
+	var grip := Vector2(pose.x,pose.y)-ROOT
+	var center := Vector2(5,0).rotated(angle_rad) if group==1 else Vector2.ZERO
+	return Transform2D(angle_rad+deg_to_rad(offset),grip+center-center.rotated(deg_to_rad(offset)))
+
 func draw_action():
 	if action == "attack":
 		var group: int = GROUP[item]
-		var pose: Vector3 = STRIKES[group][frame]
-		var path := ACTION+str(group)
+		var path := ACTION+"strike"+str(group)
 		var dst := Rect2(-ROOT,Vector2(128,144))
 		var src := Rect2(frame*128,0,128,144)
 		draw_texture_rect_region(tex(path+"_body"),dst,src)
-		draw_set_transform(Vector2(pose.x,pose.y)-ROOT,deg_to_rad(pose.z))
+		draw_set_transform_matrix(strike_transform(group))
 		draw_texture(tex(ART+ITEMS[item]),-PIVOT[group])
 		draw_set_transform(Vector2.ZERO)
 		draw_texture_rect_region(tex(path+"_grip"),dst,src)

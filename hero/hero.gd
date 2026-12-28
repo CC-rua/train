@@ -2,12 +2,15 @@ extends CharacterBody2D
 
 signal footstep(action: StringName, contact_frame: int)
 const WALK_HZ := 3.0
+# Travel per visual footfall, calibrated to heel and toe travel in the sheets.
+const WALK_CONTACT := 52.0
+const RUN_CONTACT := 104.0
 const RUN_HZ := 4.0
 
 @export_group("Movement")
-## 一脚落地到另一脚落地的行走距离，单位为像素。每秒走 3 步。
+## 行走速度参数，乘 3 得到像素/秒。视觉步距由图集独立决定。
 @export_range(3.0, 200.0, 0.01, "suffix:px") var walk_step_distance := 160.0 / WALK_HZ
-## 一脚落地到另一脚落地的奔跑距离，单位为像素。每秒跑 4 步。
+## 奔跑速度参数，乘 4 得到像素/秒。视觉步距由图集独立决定。
 @export_range(3.0, 200.0, 0.01, "suffix:px") var run_step_distance := 380.0 / RUN_HZ
 @export_group("")
 
@@ -174,7 +177,7 @@ func update_motion(v: float, distance := 0.0) -> void:
 		if old == &"idle":
 			footstep.emit(state, 0)
 	var previous := floori(phase * 2.0)
-	var step_length := run_step_distance if state == &"run" else walk_step_distance
+	var step_length := RUN_CONTACT if state == &"run" else WALK_CONTACT
 	phase += distance / (2.0 * step_length)
 	for half_cycle in range(previous + 1, floori(phase * 2.0) + 1):
 		footstep.emit(state, 4 if half_cycle % 2 else 0)

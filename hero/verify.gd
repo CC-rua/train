@@ -28,21 +28,25 @@ func load_room(path):
 func test():
     check_frames()
     await load_room("hongsui/redwheat_street")
-    for pair in [[160.0/3.0,95.0],[32.0,55.0]]:
+    for pair in [[83.06,134.03],[32.0,55.0]]:
         hero.walk_step_distance=pair[0]
         hero.run_step_distance=pair[1]
         hero.teleport(Vector2(100,288))
         for key in ["move_right","sprint"]:
             Input.action_press(key)
-            await ticks(35)
+            await ticks(40)
             var start_x=hero.position.x
+            var initial_phase=hero.phase
             steps.clear()
             await ticks(60)
-            var count=3 if key=="move_right" else 4
+            var walk = key=="move_right"
             var distance=hero.position.x-start_x
-            print("Step test ", key, ": ",distance/count," px, ",steps.size()," steps/s")
-            expect(steps.size()==count,"constant cadence")
-            expect(absf(distance/count-pair[count-3])<0.01,"step distance")
+            var expected_speed = pair[0]*3 if walk else pair[1]*4
+            var step_length = 52.0 if walk else 104.0
+            var contacts = floori(initial_phase*2+distance/step_length)-floori(initial_phase*2)
+            print("Speed ",key," ",distance," px/s; footfalls ",steps.size())
+            expect(steps.size()==contacts,"footfall cadence")
+            expect(absf(distance-expected_speed)<0.05,"travel speed")
         Input.action_release("sprint")
         Input.action_release("move_right")
     await load_room("hero/test")
@@ -82,7 +86,7 @@ func test():
         await ticks(18)
         steps.clear()
         var start=hero.position
-        var cycle=48.0 if key=="move_right" else 80.0
+        var cycle=104.0 if key=="move_right" else 208.0
         var origin=hero.phase
         var max_error=0.0
         for tick in (200 if key=="move_right" else 150):
@@ -91,9 +95,10 @@ func test():
             var visual=(sp.frame/40.0-origin)*cycle
             max_error=maxf(max_error,absf(wrapf(travelled-visual,-cycle/2,cycle/2)))
         print("Maximum distance / pose mismatch: ",max_error)
-        expect(max_error<=2.01,"stride mismatch")
-        print(sp.animation, " 5 cycles ",hero.position-start," events ",steps)
-        expect(steps.size()==10,"footsteps "+key)
+        expect(max_error<=cycle/40.0+0.01,"stride mismatch")
+        print(sp.animation, " travel ",hero.position-start," events ",steps)
+        var count = floori(origin*2+(hero.position.x-start.x)*2/cycle)-floori(origin*2)
+        expect(steps.size()==count,"footsteps "+key)
         expect(absf(hero.position.x-start.x-(240 if key=="move_right" else 400))<0.1,"speed")
         for j in range(1,steps.size()): expect(steps[j]!=steps[j-1],"duplicate")
     var phase=sp.frame+sp.frame_progress
@@ -148,9 +153,10 @@ func check_frames():
                     expect(pose.get_data()==atlas.get_region(Rect2i((sample/5)*128,0,128,144)).get_data(),mode+" key pose")
                 var t=sample%20
                 if mode=="run" and t>10: continue
-                var ankle=roundi(76-t*1.2) if mode=="walk" else 74-t*2
+                var heel=t < (3 if mode=="walk" else 2)
+                var contact_x=(85.0-2.6*t if mode=="walk" else 86.0-5.2*t)+(-4 if heel else 9)
                 var contact=false
-                for x in range(ankle-5,ankle+11):
+                for x in range(roundi(contact_x)-1,roundi(contact_x)+2):
                     if pose.get_pixel(x,131).a>0.5: contact=true
                 expect(contact,mode+" missing support "+str(sample))
         var folder="res://hero/source/"+mode+"/"
@@ -179,14 +185,6 @@ func check_frames():
                     expect(rect.size.y==113,"height")
                     idle_boots=boots
                 expect(boots==idle_boots,file+" planted")
-            elif not (mode=="run" and i%4==3):
-                var step=6 if mode=="walk" else 10
-                var pivot=(76 if mode=="walk" else 74)-step*(i%4)
-                # Compare the heel on initial walk contact and the toe on push-off.
-                var offset=-4 if mode=="walk" and i%4==0 else 9
-                var error=99
-                for x in 128:
-                    if img.get_pixel(x,131).a>0.5:
-                        error=mini(error,absi(x-pivot-offset))
-                expect(error<=2,file+" contact drift "+str(error))
-
+            elif i%4==0:
+                var lower=img.get_region(Rect2i(0,95,128,37)).get_used_rect()
+                expect(lower.size.x>=(50 if mode=="walk" else 56),mode+" insufficient extension")

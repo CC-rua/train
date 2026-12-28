@@ -17,8 +17,30 @@ static var carried := -1
 static var ammo := []
 var practice: Node2D
 var bar := Label.new()
+const Lines = preload("res://dialogue/redwheat.gd")
+var dialogue := preload("res://dialogue/dialogue.gd").new()
+var heard_ration := false
+
+func near_raymond() -> bool:
+    if street: return false
+    var dx = actor.position.x - $Raymond.position.x
+    return dx >= -55 and dx <= 25
+
+func talk():
+    if actor.equipment.busy(): return
+    inspecting = false
+    update_view()
+    actor.enabled = false
+    actor.teleport(actor.global_position)
+    actor.equipment.set_aim(false)
+    actor.equipment.reticle.suppressed = true
+    dialogue.start(Lines.OFFICE)
+    await dialogue.closed
+    actor.equipment.reticle.suppressed = false
+    actor.enabled = true
 
 func _ready() -> void:
+    add_child(dialogue)
     actor.depth_mode = true
     actor.motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
     actor.equip(carried)
@@ -43,16 +65,22 @@ func _ready() -> void:
     create_tween().tween_property($Transition/Curtain, "color:a", 0.0, 0.18)
 
 func _process(delta: float) -> void:
+    if street and not heard_ration:
+        var hatch = $Buildings/ration_hatch
+        if absf(actor.position.x-hatch.position.x-hatch.texture.get_width()*0.5)<128:
+            heard_ration = true
+            dialogue.say(Lines.RATION)
     var weapon = actor.equipment
     var title = "徒手" if weapon.item < 0 else weapon.NAMES[weapon.item]
     var hint = "Shift 奔跑" if weapon.item < 0 else "持械步行"
     if $Exit.overlaps_body(actor): hint = "E 进门" if street else "E 出门"
+    elif near_raymond(): hint = dialogue.binding()+" 与雷蒙交谈"
     elif not street and $Map.overlaps_body(actor) and foot_x <= 342: hint = "E 查看地图"
     elif not street and $Desk.overlaps_body(actor) and foot_x > 342: hint = "E 台灯"
-    bar.visible = prompts
+    bar.visible = prompts and not dialogue.active
     bar.text = "【%s】 WASD 移动   E 交互   1 短兵   2 长兵   3 枪械   0 收起    %s" % [title,hint]
     elapsed += delta
-    var can_hint := prompts and actor.visible and not changing
+    var can_hint := bar.visible and actor.visible and not changing and not near_raymond()
     $Entry/guard_door.material = highlight if can_hint and $Exit.overlaps_body($PlayerBody) else null
     if weapon.item >= 4:
         var status = "换弹中" if weapon.action == "reload" else ("空仓" if weapon.rounds[weapon.item]==0 else ("精瞄" if weapon.aiming else "普通"))
@@ -102,7 +130,8 @@ func apply_lights() -> void:
         $Planning/desk_lamp.modulate = Color.WHITE if lighting and reading else Color(0.65,0.65,0.72)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if changing or not event.pressed or event.echo: return
+    if changing or dialogue.active or not event.pressed or event.echo: return
+    if event.keycode == KEY_E and not event.is_action_pressed("interact"): return
     match KEY_E if event.is_action_pressed("interact") else event.keycode:
         KEY_M:
             if street: spawn_dead(clampf(foot_x + (170 if foot_x<1700 else -170),28,1890))
@@ -119,9 +148,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
                 add_child(practice)
                 practice.global_position = actor.equipment.aim_point()
         KEY_E, KEY_TAB:
-            if event.keycode == KEY_E and not $Exit.overlaps_body($PlayerBody):
+            if event.is_action_pressed("interact") and not $Exit.overlaps_body($PlayerBody):
                 if not street:
-                    if $Desk.overlaps_body($PlayerBody) and foot_x>342:
+                    if near_raymond():
+                        get_viewport().set_input_as_handled()
+                        talk()
+                    elif $Desk.overlaps_body($PlayerBody) and foot_x>342:
                         reading = not reading
                         apply_lights()
                     elif $Map.overlaps_body($PlayerBody):
