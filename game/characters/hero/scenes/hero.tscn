@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://qg5cpwham3j2"]
+
+[ext_resource type="Script" uid="uid://bu1e3j5h5f2il" path="res://game/characters/hero/scripts/hero.gd" id="code"]
+[ext_resource type="SpriteFrames" path="res://game/characters/hero/data/motion.tres" id="motion"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(20, 90)
+
+[node name="Hero" type="CharacterBody2D" unique_id=697743409]
+floor_constant_speed = true
+floor_snap_length = 8.0
+script = ExtResource("code")
+walk_step_distance = 83.06
+run_step_distance = 134.03
+
+[node name="Footprint" type="CollisionShape2D" parent="." unique_id=1368747439]
+position = Vector2(0, -45)
+shape = SubResource("body")
+
+[node name="Contact" type="Polygon2D" parent="." unique_id=1129938121]
+z_index = -1
+color = Color(0.02, 0.03, 0.08, 0.32)
+polygon = PackedVector2Array(-18, 0, -10, -2, 11, -2, 18, 0, 12, 2, -12, 2)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=365816010]
+texture_filter = 1
+position = Vector2(0, -60)
+sprite_frames = ExtResource("motion")
+animation = &"idle"
+autoplay = "idle"

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://game/world/redwheat/scenes/redwheat_street.tscn" id="street"]
+[ext_resource type="Script" path="res://tests/plague_dead/review.gd" id="review"]
+[node name="Test" type="Node"]
+[node name="Street" parent="." instance=ExtResource("street")]
+[node name="Review" type="CanvasLayer" parent="."]
+layer = 8
+script = ExtResource("review")
