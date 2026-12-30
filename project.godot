@@ -18,6 +18,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 QuestLog="*res://game/systems/quest/scripts/quest_log.gd"
+RailMap="*res://game/systems/railway/scripts/rail_map.gd"
+TownGuide="*res://game/systems/town_navigation/scripts/town_guide.gd"
 
 [display]
 
@@ -376,6 +378,48 @@ quest_track={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 84,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+world_map={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": 16,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": false,
+"keycode": 71,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+town_map={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": 16,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": false,
+"keycode": 77,
 "physical_keycode": 0,
 "key_label": 0,
 "unicode": 0,

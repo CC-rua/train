@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/service_post.png" id="service_post"]
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/overlook_rail.png" id="overlook_rail"]
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/ration_hall.png" id="ration_hall"]
+[ext_resource type="Texture2D" path="res://game/world/redwheat/art/ration_entrance.png" id="ration_entrance"]
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/ration_hatch.png" id="ration_hatch"]
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/grain_sign.png" id="grain_sign"]
 [ext_resource type="Texture2D" path="res://game/world/redwheat/art/freight_shed.png" id="freight_shed"]
@@ -209,6 +210,14 @@ z_index = -28
 position = Vector2(976, 32)
 centered = false
 texture = ExtResource("ration_hall")
+
+[node name="RationEntrance" type="Sprite2D" parent="Buildings"]
+z_index = -23
+position = Vector2(1223, 95)
+centered = false
+texture = ExtResource("ration_entrance")
+hframes = 2
+frame = 0
 
 
 [node name="freight_shed" type="Sprite2D" parent="Buildings"]

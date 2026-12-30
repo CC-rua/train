@@ -122,7 +122,25 @@ func run():
 	scene.actor.teleport(Vector2(1120,288))
 	await wait_frames()
 	press(KEY_E)
-	check(log_node.status("grain")=="ready","grain objective")
+	check(log_node.status("grain")=="active","window not ledger")
+	scene.actor.teleport(Vector2(1269,288))
+	await wait_frames()
+	press(KEY_E)
+	await scene_changed
+	scene=current_scene
+	await wait_frames(25)
+	check(scene.ration,"actual courtyard")
+	scene.actor.teleport(Vector2(730,288))
+	await wait_frames()
+	press(KEY_E)
+	check(log_node.status("grain")=="ready","grain objective at real ledger")
+	scene.actor.teleport(Vector2(208,288))
+	await wait_frames()
+	press(KEY_E)
+	await scene_changed
+	scene=current_scene
+	await wait_frames(25)
+	check(scene.street,"return to street")
 	scene.actor.teleport(Vector2(1720,288))
 	await wait_frames()
 	check(log_node.progress("north")==2,"north arrival")
